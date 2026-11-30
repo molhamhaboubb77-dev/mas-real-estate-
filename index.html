@@ -41,16 +41,23 @@ textarea{min-height:90px;resize:vertical}
 .ok{color:#187448}.err{color:#a33}.small{font-size:13px;color:#667}
 footer{text-align:center;background:var(--navy);color:white;padding:22px;margin-top:35px}
 hr{border:0;border-top:1px solid #eee;margin:18px 0}
-@media(max-width:520px){header h1{font-size:23px}.hero{padding:32px 14px}.container{padding:12px}nav{gap:12px}}
+.detail-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:14px 0}
+.detail-gallery img{width:100%;height:220px;object-fit:cover;border-radius:10px;background:#eee}
+.detail-price{font-size:24px;color:var(--navy);font-weight:bold}
+.detail-info{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.detail-info div{background:#f5f5f2;padding:12px;border-radius:8px}
+.detail-info strong{display:block;color:#667;font-size:13px}
+.detail-info span{font-weight:bold}
+@media(max-width:520px){header h1{font-size:23px}.hero{padding:32px 14px}.container{padding:12px}nav{gap:12px}.detail-gallery img{height:180px}}
 </style>
 </head>
 <body>
 <header><h1>The M&S Real Estate</h1><p>منصة العقارات والفرص الاستثمارية</p></header>
 <nav>
 <a href="#home">الرئيسية</a>
-<a href="#properties">العقارات</a>
-<a href="#add">إضافة إعلان</a>
-<a href="#account">حسابي</a>
+<a href="#properties" id="propertiesNav">العقارات</a>
+<a href="#add" id="addNav">إضافة إعلان</a>
+<a href="#account" id="accountNav">حسابي</a>
 <a href="#admin" id="adminNav" class="hidden">لوحة الإدارة</a>
 </nav>
 <section class="hero" id="home">
@@ -86,6 +93,11 @@ hr{border:0;border-top:1px solid #eee;margin:18px 0}
 </div>
 <p id="authMessage"></p>
 <p class="small">قد يطلب منك تأكيد البريد الإلكتروني بعد إنشاء الحساب، حسب إعدادات المشروع.</p>
+</section>
+
+<section class="card hidden" id="propertyDetails" aria-live="polite">
+<div class="actions"><button type="button" class="secondary" id="backToProperties">العودة إلى العقارات</button></div>
+<div id="propertyDetailsContent"></div>
 </section>
 
 <section id="properties">
@@ -124,7 +136,7 @@ hr{border:0;border-top:1px solid #eee;margin:18px 0}
 <p id="message"></p>
 </section>
 
-<section class="card">
+<section class="card" id="favoritesSection">
 <h2 class="gold">مفضلاتي</h2>
 <div id="favoritesList" class="muted">سجّل الدخول لعرض مفضلاتك.</div>
 </section>
@@ -150,6 +162,7 @@ let currentUser = null;
 let allProperties = [];
 let favoriteIds = new Set();
 let isAdmin = false;
+let currentDetailId = null;
 
 function message(id, text, type = "") {
   const el = $(id);
@@ -222,13 +235,11 @@ function propertyCard(p, showFavorite = true) {
     <h3>${escapeHtml(p.title)}</h3>
     <p>${escapeHtml(p.listing_type === "sale" ? "للبيع" : "للإيجار")} · ${escapeHtml(p.property_type || "عقار")}</p>
     <p><b>${escapeHtml(money(p.price, p.currency))}</b></p>
-    <p>${escapeHtml([p.governorate, p.area, p.address].filter(Boolean).join(" - "))}</p>
-    <p>${escapeHtml(p.description || "")}</p>
-    ${p.bedrooms ? `<p>غرف النوم: ${escapeHtml(p.bedrooms)}</p>` : ""}
-    ${p.bathrooms ? `<p>الحمامات: ${escapeHtml(p.bathrooms)}</p>` : ""}
-    ${p.area_sqm ? `<p>المساحة: ${escapeHtml(p.area_sqm)} م²</p>` : ""}
-    ${p.whatsapp ? `<a href="https://wa.me/${escapeHtml(String(p.whatsapp).replace(/[^0-9]/g, ""))}" target="_blank" rel="noopener">تواصل عبر واتساب</a>` : ""}
-    ${showFavorite ? `<div class="actions"><button class="secondary" data-fav="${escapeHtml(p.id)}">${isFav ? "إزالة من المفضلة" : "أضف للمفضلة"}</button></div>` : ""}
+    <p>${escapeHtml([p.governorate, p.area].filter(Boolean).join(" - "))}</p>
+    <div class="actions">
+      <button type="button" data-details="${escapeHtml(p.id)}">عرض التفاصيل</button>
+      ${showFavorite ? `<button type="button" class="secondary" data-fav="${escapeHtml(p.id)}">${isFav ? "إزالة من المفضلة" : "أضف للمفضلة"}</button>` : ""}
+    </div>
   </article>`;
 }
 function renderProperties() {
@@ -240,6 +251,57 @@ function renderProperties() {
   );
   listings.innerHTML = filtered.length ? filtered.map(p => propertyCard(p)).join("") :
     '<div class="card">لا توجد عقارات مطابقة حالياً.</div>';
+}
+function showPropertyDetails(id) {
+  const p = allProperties.find(item => String(item.id) === String(id));
+  if (!p) {
+    message("authMessage", "لم نتمكن من العثور على هذا العقار. حدّث قائمة العقارات وحاول مجدداً.", "err");
+    return;
+  }
+  currentDetailId = p.id;
+  const images = Array.isArray(p.image_urls) ? p.image_urls.filter(Boolean) : [];
+  const whatsappNumber = String(p.whatsapp || "").replace(/[^0-9]/g, "");
+  const location = [p.governorate, p.area, p.address].filter(Boolean).join(" - ");
+  $("propertyDetailsContent").innerHTML = `
+    <h2 class="gold">${escapeHtml(p.title || "تفاصيل العقار")}</h2>
+    <p class="detail-price">${escapeHtml(money(p.price, p.currency))}</p>
+    <p>${escapeHtml(p.listing_type === "sale" ? "للبيع" : "للإيجار")} · ${escapeHtml(p.property_type || "عقار")}</p>
+    ${images.length ? `<div class="detail-gallery">${images.map((url, index) => `<img src="${escapeHtml(url)}" alt="صورة العقار ${index + 1}" loading="lazy">`).join("")}</div>` : '<p class="muted">لا توجد صور مضافة لهذا العقار.</p>'}
+    <h3>معلومات العقار</h3>
+    <div class="detail-info">
+      <div><strong>الموقع</strong><span>${escapeHtml(location || "غير محدد")}</span></div>
+      <div><strong>نوع العقار</strong><span>${escapeHtml(p.property_type || "غير محدد")}</span></div>
+      <div><strong>غرف النوم</strong><span>${p.bedrooms == null ? "غير محدد" : escapeHtml(p.bedrooms)}</span></div>
+      <div><strong>الحمامات</strong><span>${p.bathrooms == null ? "غير محدد" : escapeHtml(p.bathrooms)}</span></div>
+      <div><strong>المساحة</strong><span>${p.area_sqm == null ? "غير محددة" : escapeHtml(p.area_sqm) + " م²"}</span></div>
+      <div><strong>نوع العرض</strong><span>${p.listing_type === "sale" ? "للبيع" : "للإيجار"}</span></div>
+    </div>
+    <h3>وصف العقار</h3>
+    <p>${escapeHtml(p.description || "لم تتم إضافة وصف لهذا العقار.")}</p>
+    ${p.address ? `<p><strong>العنوان التفصيلي:</strong> ${escapeHtml(p.address)}</p>` : ""}
+    <div class="actions">
+      ${whatsappNumber ? `<a class="button" href="https://wa.me/${escapeHtml(whatsappNumber)}" target="_blank" rel="noopener noreferrer">تواصل عبر واتساب</a>` : ""}
+      <button type="button" class="secondary" data-detail-fav="${escapeHtml(p.id)}">${favoriteIds.has(p.id) ? "إزالة من المفضلة" : "أضف للمفضلة"}</button>
+    </div>`;
+  $("account").classList.add("hidden");
+  $("properties").classList.add("hidden");
+  $("add").classList.add("hidden");
+  $("favoritesSection").classList.add("hidden");
+  $("admin").classList.add("hidden");
+  $("propertyDetails").classList.remove("hidden");
+  history.replaceState(null, "", "#property-" + encodeURIComponent(p.id));
+  $("propertyDetails").scrollIntoView({behavior:"smooth", block:"start"});
+}
+function closePropertyDetails() {
+  currentDetailId = null;
+  $("propertyDetails").classList.add("hidden");
+  $("account").classList.remove("hidden");
+  $("properties").classList.remove("hidden");
+  $("add").classList.remove("hidden");
+  $("favoritesSection").classList.remove("hidden");
+  $("admin").classList.toggle("hidden", !isAdmin);
+  history.replaceState(null, "", "#properties");
+  $("properties").scrollIntoView({behavior:"smooth", block:"start"});
 }
 async function loadFavorites() {
   if (!currentUser || !client) return;
@@ -258,6 +320,7 @@ async function loadFavorites() {
 async function toggleFavorite(id) {
   if (!currentUser) {
     message("authMessage", "سجّل الدخول أولاً لإضافة المفضلة.", "err");
+    $("account").classList.remove("hidden");
     $("account").scrollIntoView({ behavior: "smooth" });
     return;
   }
@@ -273,6 +336,7 @@ async function toggleFavorite(id) {
     }
     renderProperties();
     await loadFavorites();
+    if (currentDetailId) showPropertyDetails(currentDetailId);
   } catch (error) {
     message("authMessage", error.message, "err");
   }
@@ -414,6 +478,7 @@ $("propertyForm").addEventListener("submit", async event => {
   if (!client) return;
   if (!currentUser) {
     message("message", "يجب تسجيل الدخول قبل إضافة إعلان.", "err");
+    $("account").classList.remove("hidden");
     $("account").scrollIntoView({ behavior: "smooth" });
     return;
   }
@@ -452,14 +517,39 @@ $("propertyForm").addEventListener("submit", async event => {
   }
 });
 listings.addEventListener("click", event => {
-  const button = event.target.closest("[data-fav]");
-  if (button) toggleFavorite(button.dataset.fav);
+  const detailsButton = event.target.closest("[data-details]");
+  if (detailsButton) {
+    showPropertyDetails(detailsButton.dataset.details);
+    return;
+  }
+  const favoriteButton = event.target.closest("[data-fav]");
+  if (favoriteButton) toggleFavorite(favoriteButton.dataset.fav);
 });
+$("favoritesList").addEventListener("click", event => {
+  const detailsButton = event.target.closest("[data-details]");
+  if (detailsButton) showPropertyDetails(detailsButton.dataset.details);
+});
+$("propertyDetailsContent").addEventListener("click", event => {
+  const favoriteButton = event.target.closest("[data-detail-fav]");
+  if (favoriteButton) toggleFavorite(favoriteButton.dataset.detailFav);
+});
+$("backToProperties").addEventListener("click", closePropertyDetails);
 $("searchInput").addEventListener("input", renderProperties);
 $("filterType").addEventListener("change", renderProperties);
 $("adminListings").addEventListener("click", event => {
   const button = event.target.closest("[data-status][data-id]");
   if (button) changePropertyStatus(button.dataset.id, button.dataset.status);
+});
+$("propertiesNav").addEventListener("click", () => {
+  if (currentDetailId) closePropertyDetails();
+});
+$("accountNav").addEventListener("click", () => {
+  if (currentDetailId) closePropertyDetails();
+  $("account").scrollIntoView({behavior:"smooth"});
+});
+$("addNav").addEventListener("click", () => {
+  if (currentDetailId) closePropertyDetails();
+  $("add").scrollIntoView({behavior:"smooth"});
 });
 
 if (ready()) {
