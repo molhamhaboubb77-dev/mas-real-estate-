@@ -58,12 +58,28 @@ hr{border:0;border-top:1px solid #eee;margin:18px 0}
 .notification-item{padding:12px;border-bottom:1px solid #eee;border-radius:8px}
 .notification-item.unread{background:#fff7e5}
 .notification-item p{margin:5px 0}
+.chat-box{border:1px solid #ddd;border-radius:12px;background:#fafafa;padding:12px;margin:12px 0}
+.chat-messages{height:320px;overflow-y:auto;padding:10px;background:#fff;border-radius:9px;border:1px solid #eee}
+.chat-message{max-width:85%;padding:10px 13px;border-radius:12px;margin:9px 0;overflow-wrap:anywhere}
+.chat-message.mine{background:#e4f2e9;margin-right:auto}
+.chat-message.theirs{background:#e8edf2;margin-left:auto}
+.chat-message small{display:block;color:#667;margin-top:5px;font-size:11px}
+.chat-compose{display:flex;gap:8px;align-items:flex-end;margin-top:10px}
+.chat-compose textarea{min-height:48px;max-height:110px;margin:0}
+.chat-compose button{white-space:nowrap}
+.conversation{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border-bottom:1px solid #eee;cursor:pointer}
+.conversation:hover{background:#f7f5ef}
+.conversation.active{background:#fff4dc}
+.unread-dot{background:#a33;color:white;border-radius:20px;padding:2px 8px;font-size:12px}
 @media(max-width:520px){
 header h1{font-size:23px}
 .hero{padding:32px 14px}
 .container{padding:12px}
 nav{gap:12px}
 .detail-gallery img{height:180px}
+.chat-messages{height:280px}
+.chat-compose{flex-direction:column}
+.chat-compose button{width:100%}
 }
 </style>
 </head>
@@ -103,7 +119,6 @@ nav{gap:12px}
 <input id="signupPassword" type="password" placeholder="كلمة المرور (6 أحرف على الأقل)" autocomplete="new-password">
 <button id="signupBtn">إنشاء حساب</button>
 </div>
-
 <div>
 <h3>تسجيل الدخول</h3>
 <input id="loginEmail" type="email" placeholder="البريد الإلكتروني" autocomplete="username">
@@ -125,6 +140,22 @@ nav{gap:12px}
 <div id="notificationList">
 <p class="muted">لا توجد إشعارات حالياً.</p>
 </div>
+</div>
+
+<div class="card" id="userSupport">
+<h3 class="gold">تواصل مع إدارة الموقع</h3>
+<p class="small">يمكنك إرسال استفسارك أو طلب المساعدة، وسنرد عليك من خلال هذا القسم.</p>
+<div class="chat-box">
+<div id="userChatMessages" class="chat-messages">
+<p class="muted">جارٍ تحميل المحادثة...</p>
+</div>
+<form id="userChatForm" class="chat-compose">
+<textarea id="userChatInput" maxlength="3000" placeholder="اكتب رسالتك إلى إدارة الموقع..." required></textarea>
+<button type="submit" id="userSendBtn">إرسال</button>
+</form>
+<p id="userChatStatus" class="small"></p>
+</div>
+<button type="button" class="secondary" id="refreshUserChat">تحديث المحادثة</button>
 </div>
 </div>
 
@@ -149,24 +180,19 @@ nav{gap:12px}
 <option value="rent">للإيجار</option>
 </select>
 </div>
-<div id="listings">
-<div class="card">جارٍ تحميل العقارات...</div>
-</div>
+<div id="listings"><div class="card">جارٍ تحميل العقارات...</div></div>
 </section>
 
 <section class="card" id="add">
 <h2>إضافة إعلان عقاري</h2>
 <p class="small">يجب تسجيل الدخول أولاً. سيظهر الإعلان بعد موافقة الإدارة.</p>
-
 <form id="propertyForm">
 <input id="title" placeholder="عنوان العقار" required maxlength="120">
-
 <div class="grid">
 <select id="listingType">
 <option value="sale">للبيع</option>
 <option value="rent">للإيجار</option>
 </select>
-
 <select id="propertyType">
 <option value="شقة">شقة</option>
 <option value="منزل">منزل</option>
@@ -176,35 +202,27 @@ nav{gap:12px}
 <option value="فيلا">فيلا</option>
 <option value="أخرى">أخرى</option>
 </select>
-
 <input id="price" type="number" min="0" step="any" placeholder="السعر" required>
-
 <select id="currency">
 <option value="USD">دولار أمريكي</option>
 <option value="SYP">ليرة سورية</option>
 <option value="LBP">ليرة لبنانية</option>
 </select>
 </div>
-
 <div class="grid">
 <input id="governorate" placeholder="المحافظة" required>
 <input id="area" placeholder="المنطقة / المدينة" required>
 </div>
-
 <input id="address" placeholder="العنوان التفصيلي (اختياري)">
-
 <div class="grid">
 <input id="bedrooms" type="number" min="0" placeholder="عدد غرف النوم">
 <input id="bathrooms" type="number" min="0" placeholder="عدد الحمامات">
 <input id="areaSqm" type="number" min="0" placeholder="المساحة بالمتر المربع">
 </div>
-
 <input id="whatsapp" placeholder="رقم واتساب للتواصل (اختياري)">
 <textarea id="description" placeholder="وصف العقار"></textarea>
-
 <label for="images">صور العقار (اختياري، حتى 5 ميغابايت للصورة الواحدة)</label>
 <input id="images" type="file" accept="image/*" multiple>
-
 <button id="submitProperty" type="submit">إرسال الإعلان للمراجعة</button>
 </form>
 <p id="message"></p>
@@ -220,6 +238,32 @@ nav{gap:12px}
 <p class="small">راجع الإعلانات المرسلة ووافق عليها أو ارفضها.</p>
 <div id="adminMessage"></div>
 <div id="adminListings">جارٍ التحقق من صلاحية الإدارة...</div>
+
+<hr>
+
+<section id="adminSupport">
+<h3 class="gold">رسائل المستخدمين</h3>
+<p class="small">اختر محادثة لقراءة الرسائل والرد على المستخدم.</p>
+<div class="grid">
+<div>
+<div id="conversationList" class="card">
+<p class="muted">جارٍ تحميل المحادثات...</p>
+</div>
+<button type="button" class="secondary" id="refreshAdminChats">تحديث المحادثات</button>
+</div>
+<div>
+<h4 id="adminChatTitle">اختر محادثة من القائمة</h4>
+<div id="adminChatMessages" class="chat-messages">
+<p class="muted">لم يتم اختيار محادثة.</p>
+</div>
+<form id="adminChatForm" class="chat-compose">
+<textarea id="adminChatInput" maxlength="3000" placeholder="اكتب ردك للمستخدم..." required disabled></textarea>
+<button type="submit" id="adminSendBtn" disabled>إرسال الرد</button>
+</form>
+<p id="adminChatStatus" class="small"></p>
+</div>
+</div>
+</section>
 </section>
 
 </main>
@@ -244,33 +288,24 @@ let allProperties=[];
 let favoriteIds=new Set();
 let isAdmin=false;
 let currentDetailId=null;
+let selectedConversationUser=null;
 
 const listings=$("listings");
 
 function message(id,text,type=""){
 const el=$(id);
-if(el){
-el.textContent=text;
-el.className=type;
-}
+if(el){el.textContent=text;el.className=type;}
 }
 
 function escapeHtml(value){
 return String(value??"").replace(/[&<>"']/g,c=>({
-"&":"&amp;",
-"<":"&lt;",
-">":"&gt;",
-'"':"&quot;",
-"'":"&#39;"
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 }[c]));
 }
 
 function money(price,currency){
-try{
-return new Intl.NumberFormat("en-US").format(Number(price))+" "+(currency||"");
-}catch{
-return String(price)+" "+(currency||"");
-}
+try{return new Intl.NumberFormat("en-US").format(Number(price))+" "+(currency||"");}
+catch{return String(price)+" "+(currency||"");}
 }
 
 function ready(){
@@ -288,138 +323,253 @@ $("signedIn").classList.toggle("hidden",!currentUser);
 $("userLabel").textContent=currentUser?"تم تسجيل الدخول: "+(currentUser.email||""):"";
 $("adminNav").classList.toggle("hidden",!isAdmin);
 $("admin").classList.toggle("hidden",!isAdmin);
-if(!currentUser){
-$("favoritesList").textContent="سجّل الدخول لعرض مفضلاتك.";
-}
+if(!currentUser)$("favoritesList").textContent="سجّل الدخول لعرض مفضلاتك.";
 }
 
-/* نظام الإشعارات */
+/* الإشعارات */
 
 async function loadNotifications(){
 if(!client||!currentUser)return;
-
 const list=$("notificationList");
 const count=$("unreadCount");
-
-if(!list||!count)return;
-
 list.innerHTML='<p class="muted">جارٍ تحميل الإشعارات...</p>';
-
 try{
-const {data,error}=await client
-.from("notifications")
+const {data,error}=await client.from("notifications")
 .select("id,title,body,type,property_id,is_read,created_at")
 .eq("user_id",currentUser.id)
-.order("created_at",{ascending:false})
-.limit(30);
-
+.order("created_at",{ascending:false}).limit(30);
 if(error)throw error;
-
 const rows=data||[];
-const unread=rows.filter(n=>!n.is_read).length;
-
-count.textContent=String(unread);
-
-list.innerHTML=rows.length
-?rows.map(n=>`
+count.textContent=String(rows.filter(n=>!n.is_read).length);
+list.innerHTML=rows.length?rows.map(n=>`
 <article class="notification-item ${n.is_read?"":"unread"}">
 <strong>${escapeHtml(n.title)}</strong>
 <p>${escapeHtml(n.body||"")}</p>
 <p class="small">${escapeHtml(new Date(n.created_at).toLocaleString("ar"))}</p>
-${!n.is_read
-?`<button type="button" class="secondary" data-read-notification="${escapeHtml(n.id)}">تعليم كمقروء</button>`
-:'<span class="small">مقروء</span>'}
-</article>
-`).join("")
-:'<p class="muted">لا توجد إشعارات حالياً.</p>';
-
+${!n.is_read?`<button type="button" class="secondary" data-read-notification="${escapeHtml(n.id)}">تعليم كمقروء</button>`:'<span class="small">مقروء</span>'}
+</article>`).join(""):'<p class="muted">لا توجد إشعارات حالياً.</p>';
 }catch(e){
 count.textContent="0";
-list.textContent="تعذر تحميل الإشعارات: "+(e.message||"حدث خطأ");
+list.textContent="تعذر تحميل الإشعارات: "+e.message;
 }
 }
 
 async function markNotificationRead(id){
-if(!client||!currentUser)return;
-
 try{
-const {error}=await client
-.from("notifications")
-.update({is_read:true})
-.eq("id",id)
-.eq("user_id",currentUser.id);
-
+const {error}=await client.from("notifications").update({is_read:true})
+.eq("id",id).eq("user_id",currentUser.id);
 if(error)throw error;
-
 await loadNotifications();
+}catch(e){alert("تعذر تحديث الإشعار: "+e.message);}
+}
 
+/* نظام محادثات الدعم */
+
+function formatChatTime(value){
+try{return new Date(value).toLocaleString("ar");}
+catch{return "";}
+}
+
+function renderChatMessages(container,rows,adminView=false){
+if(!rows.length){
+container.innerHTML='<p class="muted">لا توجد رسائل بعد. يمكنك بدء المحادثة الآن.</p>';
+return;
+}
+container.innerHTML=rows.map(row=>{
+const mine=adminView
+?row.sender_id===currentUser.id
+:row.sender_id===currentUser.id;
+return `
+<div class="chat-message ${mine?"mine":"theirs"}">
+<div>${escapeHtml(row.message)}</div>
+<small>${mine?(adminView?"أنت - الإدارة":"أنت"):(adminView?"المستخدم":"إدارة الموقع")} · ${escapeHtml(formatChatTime(row.created_at))}</small>
+</div>`;
+}).join("");
+container.scrollTop=container.scrollHeight;
+}
+
+async function loadUserChat(){
+if(!client||!currentUser)return;
+const box=$("userChatMessages");
+box.innerHTML='<p class="muted">جارٍ تحميل المحادثة...</p>';
+try{
+const {data,error}=await client.from("support_messages")
+.select("id,user_id,sender_id,message,is_read,created_at")
+.eq("user_id",currentUser.id)
+.order("created_at",{ascending:true});
+if(error)throw error;
+const rows=data||[];
+renderChatMessages(box,rows,false);
+const unread=rows.filter(r=>r.sender_id!==currentUser.id&&!r.is_read);
+if(unread.length){
+const ids=unread.map(r=>r.id);
+const {error:updateError}=await client.from("support_messages")
+.update({is_read:true}).in("id",ids).eq("user_id",currentUser.id);
+if(updateError)console.warn(updateError.message);
+}
 }catch(e){
-alert("تعذر تحديث الإشعار: "+e.message);
+box.textContent="تعذر تحميل المحادثة: "+e.message;
 }
 }
 
-/* التحقق من الإدارة */
+async function sendUserMessage(event){
+event.preventDefault();
+if(!currentUser)return;
+const input=$("userChatInput");
+const btn=$("userSendBtn");
+const value=input.value.trim();
+if(!value)return;
+btn.disabled=true;
+message("userChatStatus","جارٍ إرسال الرسالة...");
+try{
+const {error}=await client.from("support_messages").insert({
+user_id:currentUser.id,
+sender_id:currentUser.id,
+message:value
+});
+if(error)throw error;
+input.value="";
+message("userChatStatus","تم إرسال رسالتك بنجاح.","ok");
+await loadUserChat();
+}catch(e){
+message("userChatStatus","تعذر إرسال الرسالة: "+e.message,"err");
+}finally{btn.disabled=false;}
+}
+
+async function loadAdminConversations(){
+if(!isAdmin||!client)return;
+const list=$("conversationList");
+list.innerHTML='<p class="muted">جارٍ تحميل المحادثات...</p>';
+try{
+const {data,error}=await client.from("support_messages")
+.select("id,user_id,sender_id,message,is_read,created_at")
+.order("created_at",{ascending:false}).limit(500);
+if(error)throw error;
+const rows=data||[];
+const users=new Map();
+rows.forEach(row=>{
+if(!users.has(row.user_id)){
+users.set(row.user_id,{user_id:row.user_id,last:row,unread:0});
+}
+if(row.sender_id!==row.user_id&&!row.is_read){
+users.get(row.user_id).unread++;
+}
+});
+const conversations=[...users.values()];
+if(!conversations.length){
+list.innerHTML='<p class="muted">لا توجد رسائل من المستخدمين حتى الآن.</p>';
+return;
+}
+list.innerHTML=conversations.map(c=>`
+<div class="conversation ${selectedConversationUser===c.user_id?"active":""}" data-conversation="${escapeHtml(c.user_id)}">
+<div>
+<strong>مستخدم</strong>
+<p class="small">${escapeHtml(c.last.message.slice(0,65))}</p>
+<p class="small">${escapeHtml(formatChatTime(c.last.created_at))}</p>
+</div>
+${c.unread?`<span class="unread-dot">${c.unread} جديدة</span>`:""}
+</div>`).join("");
+}catch(e){
+list.textContent="تعذر تحميل المحادثات: "+e.message;
+}
+}
+
+async function openAdminConversation(userId){
+if(!isAdmin||!userId)return;
+selectedConversationUser=userId;
+$("adminChatTitle").textContent="محادثة المستخدم";
+$("adminChatInput").disabled=false;
+$("adminSendBtn").disabled=false;
+await loadAdminConversations();
+await loadAdminChatMessages();
+}
+
+async function loadAdminChatMessages(){
+if(!isAdmin||!selectedConversationUser)return;
+const box=$("adminChatMessages");
+box.innerHTML='<p class="muted">جارٍ تحميل الرسائل...</p>';
+try{
+const {data,error}=await client.from("support_messages")
+.select("id,user_id,sender_id,message,is_read,created_at")
+.eq("user_id",selectedConversationUser)
+.order("created_at",{ascending:true});
+if(error)throw error;
+const rows=data||[];
+renderChatMessages(box,rows,true);
+const unread=rows.filter(r=>r.sender_id!==currentUser.id&&!r.is_read);
+if(unread.length){
+const {error:updateError}=await client.from("support_messages")
+.update({is_read:true}).in("id",unread.map(r=>r.id))
+.eq("user_id",selectedConversationUser);
+if(updateError)console.warn(updateError.message);
+}
+await loadAdminConversations();
+}catch(e){
+box.textContent="تعذر تحميل الرسائل: "+e.message;
+}
+}
+
+async function sendAdminReply(event){
+event.preventDefault();
+if(!isAdmin||!selectedConversationUser)return;
+const input=$("adminChatInput");
+const btn=$("adminSendBtn");
+const value=input.value.trim();
+if(!value)return;
+btn.disabled=true;
+message("adminChatStatus","جارٍ إرسال الرد...");
+try{
+const {error}=await client.from("support_messages").insert({
+user_id:selectedConversationUser,
+sender_id:currentUser.id,
+message:value
+});
+if(error)throw error;
+input.value="";
+message("adminChatStatus","تم إرسال الرد بنجاح.","ok");
+await loadAdminChatMessages();
+}catch(e){
+message("adminChatStatus","تعذر إرسال الرد: "+e.message,"err");
+}finally{btn.disabled=false;}
+}
+
+/* صلاحيات الإدارة */
 
 async function checkAdmin(){
 isAdmin=false;
-
-if(!client||!currentUser){
-updateAuthUI();
-return false;
-}
-
+if(!client||!currentUser){updateAuthUI();return false;}
 try{
-const {data,error}=await client
-.from("admin_users")
-.select("user_id")
-.eq("user_id",currentUser.id)
-.maybeSingle();
-
+const {data,error}=await client.from("admin_users")
+.select("user_id").eq("user_id",currentUser.id).maybeSingle();
 if(error)throw error;
-
 isAdmin=!!data;
-
-}catch(e){
-console.error("Admin check:",e);
-}
-
+}catch(e){console.error("Admin check:",e);}
 updateAuthUI();
-
-if(isAdmin)await loadAdminProperties();
-
+if(isAdmin){
+await loadAdminProperties();
+await loadAdminConversations();
+}
 return isAdmin;
 }
 
-/* تحميل العقارات */
+/* العقارات */
 
 async function loadProperties(){
 if(!client)return;
-
 listings.innerHTML='<div class="card">جارٍ تحميل العقارات...</div>';
-
 try{
-const {data,error}=await client
-.from("properties")
-.select("*")
-.eq("status","approved")
-.order("created_at",{ascending:false});
-
+const {data,error}=await client.from("properties").select("*")
+.eq("status","approved").order("created_at",{ascending:false});
 if(error)throw error;
-
 allProperties=data||[];
 renderProperties();
-
 }catch(e){
-listings.textContent="تعذر تحميل العقارات: "+(e.message||"تحقق من الاتصال");
+listings.textContent="تعذر تحميل العقارات: "+e.message;
 }
 }
 
 function propertyCard(p,showFavorite=true){
-
-const photo=Array.isArray(p.image_urls)&&p.image_urls.length
-?p.image_urls[0]
-:"";
-
+const photo=Array.isArray(p.image_urls)&&p.image_urls.length?p.image_urls[0]:"";
 return `
 <article class="card property">
 ${photo?`<img src="${escapeHtml(photo)}" alt="صورة العقار" loading="lazy">`:""}
@@ -429,90 +579,52 @@ ${photo?`<img src="${escapeHtml(photo)}" alt="صورة العقار" loading="la
 <p>${escapeHtml([p.governorate,p.area].filter(Boolean).join(" - "))}</p>
 <div class="actions">
 <button type="button" data-details="${escapeHtml(p.id)}">عرض التفاصيل</button>
-${showFavorite?`
-<button type="button" class="secondary" data-fav="${escapeHtml(p.id)}">
-${favoriteIds.has(p.id)?"إزالة من المفضلة":"أضف للمفضلة"}
-</button>`:""}
+${showFavorite?`<button type="button" class="secondary" data-fav="${escapeHtml(p.id)}">${favoriteIds.has(p.id)?"إزالة من المفضلة":"أضف للمفضلة"}</button>`:""}
 </div>
-</article>
-`;
+</article>`;
 }
 
 function renderProperties(){
-
 const term=$("searchInput").value.trim().toLowerCase();
 const type=$("filterType").value;
-
 const filtered=allProperties.filter(p=>
 (!type||p.listing_type===type)&&
-(!term||[p.title,p.governorate,p.area,p.address]
-.some(v=>String(v||"").toLowerCase().includes(term)))
+(!term||[p.title,p.governorate,p.area,p.address].some(v=>String(v||"").toLowerCase().includes(term)))
 );
-
-listings.innerHTML=filtered.length
-?filtered.map(p=>propertyCard(p)).join("")
-:'<div class="card">لا توجد عقارات مطابقة حالياً.</div>';
+listings.innerHTML=filtered.length?filtered.map(p=>propertyCard(p)).join():'<div class="card">لا توجد عقارات مطابقة حالياً.</div>';
 }
 
-/* التقييمات والمراجعات */
+/* التقييمات */
 
 async function loadPropertyReviews(propertyId){
-
 const summary=$("reviewSummary");
 const list=$("reviewsList");
 const area=$("reviewFormArea");
-
 if(!summary||!list||!area)return;
-
 summary.textContent="جارٍ تحميل التقييمات...";
 list.innerHTML="";
 area.innerHTML="";
-
 try{
-
-const {data,error}=await client
-.from("property_reviews")
+const {data,error}=await client.from("property_reviews")
 .select("id,user_id,rating,comment,created_at")
-.eq("property_id",propertyId)
-.order("created_at",{ascending:false});
-
+.eq("property_id",propertyId).order("created_at",{ascending:false});
 if(error)throw error;
-
 const reviews=data||[];
-
-const avg=reviews.length
-?reviews.reduce((s,r)=>s+Number(r.rating),0)/reviews.length
-:0;
-
-summary.innerHTML=reviews.length
-?`<strong class="stars">★ ${avg.toFixed(1)} / 5</strong> · ${reviews.length} تقييم`
-:"لا توجد تقييمات حتى الآن. كن أول من يقيّم هذا العقار.";
-
-list.innerHTML=reviews.length
-?reviews.map(r=>`
+const avg=reviews.length?reviews.reduce((s,r)=>s+Number(r.rating),0)/reviews.length:0;
+summary.innerHTML=reviews.length?`<strong class="stars">★ ${avg.toFixed(1)} / 5</strong> · ${reviews.length} تقييم`:"لا توجد تقييمات حتى الآن. كن أول من يقيّم هذا العقار.";
+list.innerHTML=reviews.length?reviews.map(r=>`
 <article class="review-card">
 <div class="stars">${"★".repeat(Number(r.rating))}${"☆".repeat(5-Number(r.rating))}</div>
 <p>${escapeHtml(r.comment||"لم يكتب المستخدم تعليقاً.")}</p>
 <p class="small">${escapeHtml(new Date(r.created_at).toLocaleDateString("ar"))}</p>
-${currentUser&&r.user_id===currentUser.id
-?`<button type="button" class="danger" data-delete-review="${escapeHtml(r.id)}">حذف تقييمي</button>`
-:""}
-</article>
-`).join("")
-:"";
-
+${currentUser&&r.user_id===currentUser.id?`<button type="button" class="danger" data-delete-review="${escapeHtml(r.id)}">حذف تقييمي</button>`:""}
+</article>`).join():"";
 const mine=currentUser&&reviews.some(r=>r.user_id===currentUser.id);
-
 if(!currentUser){
-
 area.innerHTML='<p class="muted">سجّل الدخول لتقييم هذا العقار وكتابة مراجعتك.</p>';
-
 }else if(mine){
-
 area.innerHTML='<p class="muted">لقد أرسلت تقييماً لهذا العقار. يمكنك حذف تقييمك ثم إرسال تقييم جديد.</p>';
-
 }else{
-
 area.innerHTML=`
 <form id="reviewForm" class="card">
 <h4>أضف تقييمك</h4>
@@ -527,104 +639,57 @@ area.innerHTML=`
 <textarea id="reviewComment" maxlength="1000" placeholder="اكتب رأيك في العقار (اختياري)"></textarea>
 <button type="submit">إرسال التقييم</button>
 <p id="reviewMessage" class="small"></p>
-</form>
-`;
+</form>`;
 }
-
-}catch(e){
-summary.textContent="تعذر تحميل التقييمات: "+e.message;
-}
+}catch(e){summary.textContent="تعذر تحميل التقييمات: "+e.message;}
 }
 
 async function submitPropertyReview(event){
-
 event.preventDefault();
-
 if(!currentUser||!currentDetailId)return;
-
 const btn=event.target.querySelector('button[type="submit"]');
 btn.disabled=true;
-
 const msg=$("reviewMessage");
-
 if(msg)msg.textContent="جارٍ إرسال التقييم...";
-
 try{
-
-const {error}=await client
-.from("property_reviews")
-.insert({
-property_id:currentDetailId,
-user_id:currentUser.id,
+const {error}=await client.from("property_reviews").insert({
+property_id:currentDetailId,user_id:currentUser.id,
 rating:Number($("reviewRating").value),
 comment:$("reviewComment").value.trim()||null
 });
-
 if(error)throw error;
-
 await loadPropertyReviews(currentDetailId);
-
 }catch(e){
-
-if(msg){
-msg.textContent=e.code==="23505"
-?"سبق أن قيّمت هذا العقار."
-:"تعذر إرسال التقييم: "+e.message;
-}
-
+if(msg)msg.textContent=e.code==="23505"?"سبق أن قيّمت هذا العقار.":"تعذر إرسال التقييم: "+e.message;
 btn.disabled=false;
 }
 }
 
 async function deletePropertyReview(reviewId){
-
 if(!currentUser||!confirm("هل تريد حذف تقييمك؟"))return;
-
 try{
-
-const {error}=await client
-.from("property_reviews")
-.delete()
-.eq("id",reviewId)
-.eq("user_id",currentUser.id);
-
+const {error}=await client.from("property_reviews").delete()
+.eq("id",reviewId).eq("user_id",currentUser.id);
 if(error)throw error;
-
 await loadPropertyReviews(currentDetailId);
-
-}catch(e){
-alert("تعذر حذف التقييم: "+e.message);
-}
+}catch(e){alert("تعذر حذف التقييم: "+e.message);}
 }
 
 /* تفاصيل العقار */
 
 function showPropertyDetails(id){
-
 const p=allProperties.find(x=>String(x.id)===String(id));
-
-if(!p){
-message("authMessage","لم نتمكن من العثور على هذا العقار.","err");
-return;
-}
-
+if(!p){message("authMessage","لم نتمكن من العثور على هذا العقار.","err");return;}
 currentDetailId=p.id;
-
 const images=Array.isArray(p.image_urls)?p.image_urls.filter(Boolean):[];
 const wa=String(p.whatsapp||"").replace(/[^0-9]/g,"");
 const location=[p.governorate,p.area,p.address].filter(Boolean).join(" - ");
-
 $("propertyDetailsContent").innerHTML=`
 <h2 class="gold">${escapeHtml(p.title||"تفاصيل العقار")}</h2>
 <p class="detail-price">${escapeHtml(money(p.price,p.currency))}</p>
 <p>${p.listing_type==="sale"?"للبيع":"للإيجار"} · ${escapeHtml(p.property_type||"عقار")}</p>
-
-${images.length
-?`<div class="detail-gallery">${images.map((u,i)=>`<img src="${escapeHtml(u)}" alt="صورة العقار ${i+1}" loading="lazy">`).join("")}</div>`
-:'<p class="muted">لا توجد صور مضافة لهذا العقار.</p>'}
-
+${images.length?`<div class="detail-gallery">${images.map((u,i)=>`<img src="${escapeHtml(u)}" alt="صورة العقار ${i+1}" loading="lazy">`).join("")}</div>`:'<p class="muted">لا توجد صور مضافة لهذا العقار.</p>'}
 <h3>معلومات العقار</h3>
-
 <div class="detail-info">
 <div><strong>الموقع</strong><span>${escapeHtml(location||"غير محدد")}</span></div>
 <div><strong>نوع العقار</strong><span>${escapeHtml(p.property_type||"غير محدد")}</span></div>
@@ -633,172 +698,94 @@ ${images.length
 <div><strong>المساحة</strong><span>${p.area_sqm==null?"غير محددة":escapeHtml(p.area_sqm)+" م²"}</span></div>
 <div><strong>نوع العرض</strong><span>${p.listing_type==="sale"?"للبيع":"للإيجار"}</span></div>
 </div>
-
 <h3>وصف العقار</h3>
 <p>${escapeHtml(p.description||"لم تتم إضافة وصف لهذا العقار.")}</p>
-
 ${p.address?`<p><strong>العنوان التفصيلي:</strong> ${escapeHtml(p.address)}</p>`:""}
-
 <div class="actions">
 ${wa?`<a class="button" href="https://wa.me/${escapeHtml(wa)}" target="_blank" rel="noopener noreferrer">تواصل عبر واتساب</a>`:""}
-<button type="button" class="secondary" data-detail-fav="${escapeHtml(p.id)}">
-${favoriteIds.has(p.id)?"إزالة من المفضلة":"أضف للمفضلة"}
-</button>
+<button type="button" class="secondary" data-detail-fav="${escapeHtml(p.id)}">${favoriteIds.has(p.id)?"إزالة من المفضلة":"أضف للمفضلة"}</button>
 </div>
-
 <hr>
-
 <section>
 <h3 class="gold">تقييمات وآراء الزوار</h3>
 <div id="reviewSummary" class="muted">جارٍ تحميل التقييمات...</div>
 <div id="reviewsList"></div>
 <div id="reviewFormArea"></div>
-</section>
-`;
-
+</section>`;
 $("account").classList.add("hidden");
 $("properties").classList.add("hidden");
 $("add").classList.add("hidden");
 $("favoritesSection").classList.add("hidden");
 $("admin").classList.add("hidden");
 $("propertyDetails").classList.remove("hidden");
-
 history.replaceState(null,"","#property-"+encodeURIComponent(p.id));
-
 $("propertyDetails").scrollIntoView({behavior:"smooth",block:"start"});
-
 loadPropertyReviews(p.id);
 }
 
 function closePropertyDetails(){
-
 currentDetailId=null;
-
 $("propertyDetails").classList.add("hidden");
 $("account").classList.remove("hidden");
 $("properties").classList.remove("hidden");
 $("add").classList.remove("hidden");
 $("favoritesSection").classList.remove("hidden");
 $("admin").classList.toggle("hidden",!isAdmin);
-
 history.replaceState(null,"","#properties");
-
 $("properties").scrollIntoView({behavior:"smooth",block:"start"});
 }
 
 /* المفضلة */
 
 async function loadFavorites(){
-
 if(!currentUser||!client)return;
-
 try{
-
-const {data,error}=await client
-.from("favorites")
-.select("property_id")
-.eq("user_id",currentUser.id);
-
+const {data,error}=await client.from("favorites").select("property_id").eq("user_id",currentUser.id);
 if(error)throw error;
-
 favoriteIds=new Set((data||[]).map(x=>x.property_id));
-
 renderProperties();
-
 const favs=allProperties.filter(p=>favoriteIds.has(p.id));
-
-$("favoritesList").innerHTML=favs.length
-?favs.map(p=>propertyCard(p,false)).join("")
-:"لا توجد عقارات محفوظة في المفضلة بعد.";
-
-}catch(e){
-$("favoritesList").textContent="تعذر تحميل المفضلات: "+e.message;
-}
+$("favoritesList").innerHTML=favs.length?favs.map(p=>propertyCard(p,false)).join():"لا توجد عقارات محفوظة في المفضلة بعد.";
+}catch(e){$("favoritesList").textContent="تعذر تحميل المفضلات: "+e.message;}
 }
 
 async function toggleFavorite(id){
-
 if(!currentUser){
-
 message("authMessage","سجّل الدخول أولاً لإضافة المفضلة.","err");
-
 $("account").classList.remove("hidden");
 $("account").scrollIntoView({behavior:"smooth"});
-
 return;
 }
-
 try{
-
 if(favoriteIds.has(id)){
-
-const {error}=await client
-.from("favorites")
-.delete()
-.eq("user_id",currentUser.id)
-.eq("property_id",id);
-
+const {error}=await client.from("favorites").delete().eq("user_id",currentUser.id).eq("property_id",id);
 if(error)throw error;
-
 favoriteIds.delete(id);
-
 }else{
-
-const {error}=await client
-.from("favorites")
-.insert({user_id:currentUser.id,property_id:id});
-
+const {error}=await client.from("favorites").insert({user_id:currentUser.id,property_id:id});
 if(error)throw error;
-
 favoriteIds.add(id);
 }
-
 renderProperties();
 await loadFavorites();
-
 if(currentDetailId)showPropertyDetails(currentDetailId);
-
-}catch(e){
-message("authMessage",e.message,"err");
-}
+}catch(e){message("authMessage",e.message,"err");}
 }
 
 /* رفع الصور */
 
 async function uploadImages(files){
-
 const urls=[];
-
 for(const file of files){
-
-if(!file.type.startsWith("image/")){
-throw new Error("الملف المختار ليس صورة.");
-}
-
-if(file.size>5*1024*1024){
-throw new Error("حجم كل صورة يجب ألا يتجاوز 5 ميغابايت.");
-}
-
+if(!file.type.startsWith("image/"))throw new Error("الملف المختار ليس صورة.");
+if(file.size>5*1024*1024)throw new Error("حجم كل صورة يجب ألا يتجاوز 5 ميغابايت.");
 const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-
 const path=currentUser.id+"/"+Date.now()+"_"+Math.random().toString(36).slice(2)+"_"+safe;
-
-const {error}=await client.storage
-.from("property-images")
-.upload(path,file,{
-upsert:false,
-contentType:file.type
-});
-
+const {error}=await client.storage.from("property-images").upload(path,file,{upsert:false,contentType:file.type});
 if(error)throw error;
-
-const {data}=client.storage
-.from("property-images")
-.getPublicUrl(path);
-
+const {data}=client.storage.from("property-images").getPublicUrl(path);
 urls.push(data.publicUrl);
 }
-
 return urls;
 }
 
@@ -809,31 +796,14 @@ return s==="pending"?"بانتظار المراجعة":s==="approved"?"مقبو�
 }
 
 async function loadAdminProperties(){
-
 if(!isAdmin||!client)return;
-
 $("adminListings").textContent="جارٍ تحميل الإعلانات...";
-
 try{
-
-const {data,error}=await client
-.from("properties")
-.select("*")
-.order("created_at",{ascending:false});
-
+const {data,error}=await client.from("properties").select("*").order("created_at",{ascending:false});
 if(error)throw error;
-
-if(!data?.length){
-$("adminListings").textContent="لا توجد إعلانات حتى الآن.";
-return;
-}
-
+if(!data?.length){$("adminListings").textContent="لا توجد إعلانات حتى الآن.";return;}
 $("adminListings").innerHTML=data.map(p=>{
-
-const photo=Array.isArray(p.image_urls)&&p.image_urls.length
-?p.image_urls[0]
-:"";
-
+const photo=Array.isArray(p.image_urls)&&p.image_urls.length?p.image_urls[0]:"";
 return `
 <article class="card property">
 ${photo?`<img src="${escapeHtml(photo)}" alt="صورة العقار">`:""}
@@ -847,418 +817,237 @@ ${photo?`<img src="${escapeHtml(photo)}" alt="صورة العقار">`:""}
 ${p.status!=="approved"?`<button class="approve" data-status="approved" data-id="${escapeHtml(p.id)}">موافقة ونشر</button>`:""}
 ${p.status!=="rejected"?`<button class="danger" data-status="rejected" data-id="${escapeHtml(p.id)}">رفض الإعلان</button>`:""}
 </div>
-</article>
-`;
-
+</article>`;
 }).join("");
-
-}catch(e){
-$("adminListings").textContent="تعذر تحميل لوحة الإدارة: "+e.message;
-}
+}catch(e){$("adminListings").textContent="تعذر تحميل لوحة الإدارة: "+e.message;}
 }
 
 async function changePropertyStatus(id,status){
-
-if(!isAdmin){
-message("adminMessage","ليس لديك صلاحية تنفيذ هذا الإجراء.","err");
-return;
-}
-
+if(!isAdmin){message("adminMessage","ليس لديك صلاحية تنفيذ هذا الإجراء.","err");return;}
 message("adminMessage","جارٍ تحديث حالة الإعلان...");
-
 try{
-
-const {error}=await client.rpc("admin_update_property_status",{
-p_property_id:id,
-p_new_status:status
-});
-
+const {error}=await client.rpc("admin_update_property_status",{p_property_id:id,p_new_status:status});
 if(error)throw error;
-
-message(
-"adminMessage",
-status==="approved"?"تمت الموافقة على الإعلان ونشره.":"تم رفض الإعلان.",
-"ok"
-);
-
+message("adminMessage",status==="approved"?"تمت الموافقة على الإعلان ونشره.":"تم رفض الإعلان.","ok");
 await loadAdminProperties();
 await loadProperties();
-
-}catch(e){
-message("adminMessage","لم يتم تحديث الإعلان: "+e.message,"err");
-}
+}catch(e){message("adminMessage","لم يتم تحديث الإعلان: "+e.message,"err");}
 }
 
-/* إنشاء الحساب */
+/* التسجيل */
 
 $("signupBtn").addEventListener("click",async()=>{
-
 if(!client)return;
-
 const name=$("signupName").value.trim();
 const email=$("signupEmail").value.trim();
 const password=$("signupPassword").value;
 const phone=$("signupPhone").value.trim();
-
 if(!name||!email||password.length<6){
-message("authMessage","أدخل الاسم والبريد وكلمة مرور من 6 أحرف على الأقل.","err");
-return;
+message("authMessage","أدخل الاسم والبريد وكلمة مرور من 6 أحرف على الأقل.","err");return;
 }
-
 message("authMessage","جارٍ إنشاء الحساب...");
-
 try{
-
-const {data,error}=await client.auth.signUp({
-email,
-password,
-options:{data:{full_name:name,phone}}
-});
-
+const {data,error}=await client.auth.signUp({email,password,options:{data:{full_name:name,phone}}});
 if(error)throw error;
-
 if(data.user){
-
-const {error:pe}=await client.from("profiles").upsert({
-id:data.user.id,
-full_name:name,
-phone,
-account_type:"user"
-});
-
+const {error:pe}=await client.from("profiles").upsert({id:data.user.id,full_name:name,phone,account_type:"user"});
 if(pe)console.warn("Profile save:",pe.message);
 }
-
-message(
-"authMessage",
-data.session
-?"تم إنشاء الحساب وتسجيل الدخول."
-:"تم إنشاء الحساب. افحص بريدك لتأكيده إذا طُلب ذلك.",
-"ok"
-);
-
-}catch(e){
-message("authMessage",e.message,"err");
-}
+message("authMessage",data.session?"تم إنشاء الحساب وتسجيل الدخول.":"تم إنشاء الحساب. افحص بريدك لتأكيده إذا طُلب ذلك.","ok");
+}catch(e){message("authMessage",e.message,"err");}
 });
 
 /* تسجيل الدخول */
 
 $("loginBtn").addEventListener("click",async()=>{
-
 if(!client)return;
-
 const email=$("loginEmail").value.trim();
 const password=$("loginPassword").value;
-
-if(!email||!password){
-message("authMessage","أدخل البريد الإلكتروني وكلمة المرور.","err");
-return;
-}
-
+if(!email||!password){message("authMessage","أدخل البريد الإلكتروني وكلمة المرور.","err");return;}
 message("authMessage","جارٍ تسجيل الدخول...");
-
 try{
-
-const {data,error}=await client.auth.signInWithPassword({
-email,
-password
-});
-
+const {data,error}=await client.auth.signInWithPassword({email,password});
 if(error)throw error;
-
 currentUser=data.user;
-
 updateAuthUI();
-
 await checkAdmin();
 await loadFavorites();
 await loadNotifications();
-
+await loadUserChat();
 message("authMessage","تم تسجيل الدخول بنجاح.","ok");
-
 if(currentDetailId)loadPropertyReviews(currentDetailId);
-
-}catch(e){
-message("authMessage",e.message,"err");
-}
+}catch(e){message("authMessage",e.message,"err");}
 });
 
-/* أزرار الإشعارات */
+/* الإشعارات */
 
 $("refreshNotifications").addEventListener("click",loadNotifications);
-
 $("notificationList").addEventListener("click",event=>{
-
 const b=event.target.closest("[data-read-notification]");
-
-if(b){
-markNotificationRead(b.dataset.readNotification);
-}
-
+if(b)markNotificationRead(b.dataset.readNotification);
 });
+
+/* محادثات المستخدم والإدارة */
+
+$("userChatForm").addEventListener("submit",sendUserMessage);
+$("refreshUserChat").addEventListener("click",loadUserChat);
+
+$("conversationList").addEventListener("click",event=>{
+const item=event.target.closest("[data-conversation]");
+if(item)openAdminConversation(item.dataset.conversation);
+});
+
+$("refreshAdminChats").addEventListener("click",loadAdminConversations);
+$("adminChatForm").addEventListener("submit",sendAdminReply);
 
 /* تسجيل الخروج */
 
 $("logoutBtn").addEventListener("click",async()=>{
-
 try{
-
 const {error}=await client.auth.signOut();
-
 if(error)throw error;
-
 currentUser=null;
 isAdmin=false;
 favoriteIds.clear();
-
+selectedConversationUser=null;
 updateAuthUI();
 renderProperties();
-
 if(currentDetailId)loadPropertyReviews(currentDetailId);
-
 message("authMessage","تم تسجيل الخروج.","ok");
-
-}catch(e){
-message("authMessage",e.message,"err");
-}
+}catch(e){message("authMessage",e.message,"err");}
 });
 
 /* إضافة إعلان */
 
 $("propertyForm").addEventListener("submit",async event=>{
-
 event.preventDefault();
-
 if(!client)return;
-
 if(!currentUser){
-
 message("message","يجب تسجيل الدخول قبل إضافة إعلان.","err");
-
 $("account").classList.remove("hidden");
 $("account").scrollIntoView({behavior:"smooth"});
-
 return;
 }
-
 const btn=$("submitProperty");
-
 btn.disabled=true;
-
 message("message","جارٍ إرسال الإعلان...");
-
 try{
-
 const imageUrls=await uploadImages(Array.from($("images").files||[]));
-
 const row={
-
 owner_id:currentUser.id,
-
 title:$("title").value.trim(),
 description:$("description").value.trim(),
-
 listing_type:$("listingType").value,
 property_type:$("propertyType").value,
-
 price:Number($("price").value),
 currency:$("currency").value,
-
 governorate:$("governorate").value.trim(),
 area:$("area").value.trim(),
-
 address:$("address").value.trim()||null,
-
 bedrooms:$("bedrooms").value?Number($("bedrooms").value):null,
 bathrooms:$("bathrooms").value?Number($("bathrooms").value):null,
 area_sqm:$("areaSqm").value?Number($("areaSqm").value):null,
-
 whatsapp:$("whatsapp").value.trim()||null,
-
 image_urls:imageUrls,
-
 status:"pending"
-
 };
-
 const {error}=await client.from("properties").insert(row);
-
 if(error)throw error;
-
 $("propertyForm").reset();
-
-message(
-"message",
-"تم إرسال إعلانك للمراجعة. سيظهر للزوار بعد موافقة الإدارة.",
-"ok"
-);
-
+message("message","تم إرسال إعلانك للمراجعة. سيظهر للزوار بعد موافقة الإدارة.","ok");
 if(isAdmin)await loadAdminProperties();
-
 }catch(e){
-
-message(
-"message",
-"لم يتم إرسال الإعلان: "+(e.message||"حدث خطأ غير معروف"),
-"err"
-);
-
-}finally{
-
-btn.disabled=false;
-
-}
+message("message","لم يتم إرسال الإعلان: "+(e.message||"حدث خطأ غير معروف"),"err");
+}finally{btn.disabled=false;}
 });
 
 /* التفاعل مع العقارات */
 
 listings.addEventListener("click",event=>{
-
 const d=event.target.closest("[data-details]");
-
-if(d){
-showPropertyDetails(d.dataset.details);
-return;
-}
-
+if(d){showPropertyDetails(d.dataset.details);return;}
 const f=event.target.closest("[data-fav]");
-
 if(f)toggleFavorite(f.dataset.fav);
-
 });
 
 $("favoritesList").addEventListener("click",event=>{
-
 const d=event.target.closest("[data-details]");
-
 if(d)showPropertyDetails(d.dataset.details);
-
 });
 
 /* التقييمات */
 
 $("propertyDetailsContent").addEventListener("submit",event=>{
-
-if(event.target?.id==="reviewForm"){
-submitPropertyReview(event);
-}
-
+if(event.target?.id==="reviewForm")submitPropertyReview(event);
 });
 
 $("propertyDetailsContent").addEventListener("click",event=>{
-
 const del=event.target.closest("[data-delete-review]");
-
-if(del){
-deletePropertyReview(del.dataset.deleteReview);
-return;
-}
-
+if(del){deletePropertyReview(del.dataset.deleteReview);return;}
 const fav=event.target.closest("[data-detail-fav]");
-
 if(fav)toggleFavorite(fav.dataset.detailFav);
-
 });
 
-/* البحث والتنقل */
+/* التنقل والبحث */
 
 $("backToProperties").addEventListener("click",closePropertyDetails);
-
 $("searchInput").addEventListener("input",renderProperties);
-
 $("filterType").addEventListener("change",renderProperties);
 
 $("adminListings").addEventListener("click",event=>{
-
 const b=event.target.closest("[data-status][data-id]");
-
 if(b)changePropertyStatus(b.dataset.id,b.dataset.status);
-
 });
 
 $("propertiesNav").addEventListener("click",()=>{
-
 if(currentDetailId)closePropertyDetails();
-
 });
 
 $("accountNav").addEventListener("click",()=>{
-
 if(currentDetailId)closePropertyDetails();
-
 $("account").scrollIntoView({behavior:"smooth"});
-
 });
 
 $("addNav").addEventListener("click",()=>{
-
 if(currentDetailId)closePropertyDetails();
-
 $("add").scrollIntoView({behavior:"smooth"});
-
 });
 
-/* تشغيل Supabase */
+/* تشغيل التطبيق */
 
 if(ready()){
-
 client.auth.getSession().then(async({data,error})=>{
-
-if(error){
-message("authMessage",error.message,"err");
-return;
-}
-
+if(error){message("authMessage",error.message,"err");return;}
 currentUser=data.session?data.session.user:null;
-
 updateAuthUI();
-
 await loadProperties();
-
 if(currentUser){
-
 await checkAdmin();
 await loadFavorites();
 await loadNotifications();
-
+await loadUserChat();
 }
-
-}).catch(e=>
-message("authMessage","تعذر الاتصال بـ Supabase: "+e.message,"err")
-);
+}).catch(e=>message("authMessage","تعذر الاتصال بـ Supabase: "+e.message,"err"));
 
 client.auth.onAuthStateChange((_event,session)=>{
-
 currentUser=session?session.user:null;
-
 if(!currentUser){
-
 isAdmin=false;
 favoriteIds.clear();
-
+selectedConversationUser=null;
 updateAuthUI();
-
 if(currentDetailId)loadPropertyReviews(currentDetailId);
-
 return;
-
 }
-
 updateAuthUI();
-
 window.setTimeout(async()=>{
-
 await checkAdmin();
 await loadFavorites();
 await loadNotifications();
-
+await loadUserChat();
 if(currentDetailId)await loadPropertyReviews(currentDetailId);
-
 },0);
-
 });
-
 }
 
 })();
