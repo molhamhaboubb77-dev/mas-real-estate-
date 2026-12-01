@@ -1,0 +1,20 @@
+{
+  "name": "The M&S Real Estate",
+  "short_name": "M&S Real Estate",
+  "description": "منصة العقارات والفرص الاستثمارية في سوريا",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5f5f2",
+  "theme_color": "#102b3a",
+  "icons": [
+    {
+      "src": "/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
